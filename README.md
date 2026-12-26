@@ -2,7 +2,7 @@
 
 In a 28×28 grid, every pixel carries weight. Explore the raw math behind Image Classification & Computer Vision in this 100% browser-based lab—built with plain HTML5, CSS3, and Vanilla JavaScript (zero frameworks, zero backend, zero npm).
 Upload, paste, link, or draw an image, resize it to standard machine-learning grid dimensions, inspect individual pixel values in real time, and export both the pixelated image and its raw numeric pixel matrix.
-
+Try the Live link Here : https://mrtej117.github.io/pixel-up/
 ---
 
 ## Why Pixels Matter in Computer Vision & Image Classification
