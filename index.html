@@ -7,11 +7,10 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <!-- Outer Warm Peach Canvas (#FCECE4) -->
+
   <div class="app-shell">
     <main class="workspace-canvas" aria-label="Pixel Up Interactive Pipeline">
 
-      <!-- Vibrant Royal Purple Header Banner (#9B279B with dotted border & shadow) -->
       <header class="hero-banner">
         <div class="hero-banner__inner">
           <div class="hero-banner__brand">
@@ -26,12 +25,8 @@
         </div>
       </header>
 
-      <!-- 3-Step Horizontal Card Pipeline -->
       <section class="pipeline-grid" aria-label="Three-step image pixelation workflow">
 
-        <!-- ============================================================
-             STEP 1 CARD — INPUT SOURCE (#E97132)
-             ============================================================ -->
         <article class="step-card step-card--step1" id="step1Card" aria-labelledby="step1Title">
           <header class="step-card__header">
             <div class="step-card__title-row">
@@ -42,7 +37,7 @@
           </header>
 
           <div class="step-card__body">
-            <!-- Mode Toggle: Upload / Link / Paste <-> Live Draw Canvas -->
+
             <div class="mode-toggle" role="tablist" aria-label="Input mode switch">
               <button
                 type="button"
@@ -66,7 +61,6 @@
               </button>
             </div>
 
-            <!-- Panel A: Upload / Web Link / Clipboard Paste -->
             <div class="input-panel is-active" id="uploadPanel" role="tabpanel" aria-labelledby="modeUploadBtn">
               <input
                 type="file"
@@ -75,7 +69,6 @@
                 hidden
               />
 
-              <!-- Preview & Drag-and-Drop Stage -->
               <div
                 class="preview-stage dropzone"
                 id="dropzone"
@@ -106,7 +99,6 @@
                 </div>
               </div>
 
-              <!-- Structured URL + Paste + Sample Controls -->
               <div class="control-block">
                 <label class="field-label" for="urlInput">Web Link (URL)</label>
                 <form class="url-bar" id="urlForm" novalidate>
@@ -141,11 +133,9 @@
                 </div>
               </div>
 
-              <!-- Friendly CORS / Load Error Banner -->
               <div class="inline-alert hidden" id="inputErrorBanner" role="alert"></div>
             </div>
 
-            <!-- Panel B: Live Draw Canvas -->
             <div class="input-panel" id="drawPanel" role="tabpanel" aria-labelledby="modeDrawBtn">
               <div class="preview-stage preview-stage--draw">
                 <canvas
@@ -157,7 +147,6 @@
                 <span class="draw-live-badge">LIVE SYNC</span>
               </div>
 
-              <!-- Drawing Toolbar: Primary Swatches, Eraser, Brush Size, Clear -->
               <div class="control-block">
                 <div class="control-row-between">
                   <span class="field-label">Color Swatches</span>
@@ -246,7 +235,6 @@
           </footer>
         </article>
 
-        <!-- Arrow 1 -> 2 -->
         <div class="pipeline-arrow" aria-hidden="true">
           <div class="pipeline-arrow__circle pipeline-arrow__circle--1to2">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -256,9 +244,6 @@
           </div>
         </div>
 
-        <!-- ============================================================
-             STEP 2 CARD — RESIZE & CONFIGURE (#156082)
-             ============================================================ -->
         <article class="step-card step-card--step2" id="step2Card" aria-labelledby="step2Title">
           <header class="step-card__header">
             <div class="step-card__title-row">
@@ -271,7 +256,7 @@
           </header>
 
           <div class="step-card__body">
-            <!-- Resized Preview Stage -->
+
             <div class="preview-stage" id="resizePreviewStage">
               <div class="stage-placeholder" id="resizePlaceholder">
                 <span class="stage-placeholder__icon" aria-hidden="true">&#8689;</span>
@@ -283,7 +268,6 @@
               </div>
             </div>
 
-            <!-- Industry & ML Presets + Aspect Ratio Lock -->
             <div class="control-block">
               <div class="control-row-between">
                 <label class="field-label" for="presetSelect">Industry &amp; ML Presets</label>
@@ -321,7 +305,6 @@
               </select>
             </div>
 
-            <!-- Exact Custom Width x Height + Fit Mode -->
             <div class="control-block">
               <div class="dims-grid">
                 <div class="num-field">
@@ -345,7 +328,6 @@
               </div>
             </div>
 
-            <!-- Percentage Scale Quick Buttons + Slider -->
             <div class="control-block">
               <label class="range-label" for="scaleSlider">
                 <span>Percentage Scale</span>
@@ -376,7 +358,6 @@
           </footer>
         </article>
 
-        <!-- Arrow 2 -> 3 -->
         <div class="pipeline-arrow" aria-hidden="true">
           <div class="pipeline-arrow__circle pipeline-arrow__circle--2to3">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -386,9 +367,6 @@
           </div>
         </div>
 
-        <!-- ============================================================
-             STEP 3 CARD — PIXELATE & EXPORT (#4EA72E)
-             ============================================================ -->
         <article class="step-card step-card--step3" id="step3Card" aria-labelledby="step3Title">
           <header class="step-card__header">
             <div class="step-card__title-row">
@@ -399,7 +377,7 @@
           </header>
 
           <div class="step-card__body">
-            <!-- Pixelated Display Canvas + Hover Inspector Tooltip -->
+
             <div class="preview-stage preview-stage--pixel" id="pixelStage">
               <div class="stage-placeholder" id="pixelPlaceholder">
                 <span class="stage-placeholder__icon" aria-hidden="true">&#9638;</span>
@@ -411,7 +389,6 @@
                 <canvas id="pixelOverlayCanvas" aria-hidden="true"></canvas>
               </div>
 
-              <!-- Floating Hover Inspector Tooltip -->
               <div class="inspector-tooltip hidden" id="inspectorTooltip" role="status">
                 <span class="inspector-swatch" id="tooltipSwatch"></span>
                 <div class="inspector-details">
@@ -422,7 +399,6 @@
               </div>
             </div>
 
-            <!-- Live / Pinned Pixel Readout Bar -->
             <div class="inspector-bar" id="inspectorBar">
               <span class="inspector-bar__swatch" id="barSwatch"></span>
               <span class="inspector-bar__text" id="barReadout">
@@ -430,7 +406,6 @@
               </span>
             </div>
 
-            <!-- Pixelation Controls -->
             <div class="control-block">
               <div class="control-row-between">
                 <label class="range-label range-label--inline" for="blockSizeSlider">
@@ -455,7 +430,6 @@
               </p>
             </div>
 
-            <!-- Color Mode + Grid Overlay Toggle -->
             <div class="control-block">
               <div class="control-row-between">
                 <span class="field-label">Color Mode</span>
@@ -481,12 +455,9 @@
         </article>
       </section>
 
-      <!-- ============================================================
-           SPACIOUS EXPORT & MATRIX DATA BAR (UNDER STEP 3 PIPELINE)
-           ============================================================ -->
       <section class="export-dock" aria-label="Export pixelated image and raw pixel data">
         <div class="export-dock__grid">
-          <!-- Left: Image Export -->
+
           <div class="export-group">
             <div class="export-group__header">
               <div class="export-title-wrap">
@@ -519,7 +490,6 @@
             </div>
           </div>
 
-          <!-- Right: Pixel Data Matrix Export -->
           <div class="export-group">
             <div class="export-group__header">
               <div class="export-title-wrap">
@@ -555,7 +525,6 @@
           </div>
         </div>
 
-        <!-- Collapsible Pixel Data Preview Drawer -->
         <div class="data-preview-box hidden" id="dataPreviewBox">
           <div class="data-preview-box__bar">
             <div class="mini-tabs" role="tablist" aria-label="Matrix preview format">
@@ -572,7 +541,6 @@
     </main>
   </div>
 
-  <!-- Optional Expanded Matrix Data Modal -->
   <div class="modal-backdrop hidden" id="dataModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="dataModalTitle">
     <div class="modal-card">
       <header class="modal-card__header">
@@ -593,7 +561,6 @@
     </div>
   </div>
 
-  <!-- Toast Notification Stack -->
   <div class="toast-container" id="toastContainer" aria-live="polite" aria-atomic="true"></div>
 
   <script src="app.js"></script>

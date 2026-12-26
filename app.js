@@ -1,34 +1,16 @@
-/**
- * Pixel Up! — Pure HTML5, CSS3 & Vanilla JavaScript Pipeline
- * Zero external dependencies. Works via file://, VS Code Live Preview, or local server.
- *
- * Architecture:
- *  1. State & DOM references
- *  2. Step 1: Image Ingestion (File Upload / Drag-Drop / URL / Clipboard Paste) + Live Draw Canvas
- *  3. Step 2: Resizing Engine (Aspect Lock, Width/Height, % Scale, Presets, Contain/Cover/Stretch)
- *  4. Step 3: Nearest-Neighbor Pixelation Engine (Offscreen Grid -> Sharp Upscale, Color Modes, Grid Overlay)
- *  5. Interactive Hover/Tap Pixel Inspector
- *  6. Export Engine (PNG/JPEG/WebP Download & Copy, JSON Matrix, CSV Matrix, Preview Box & Modal)
- */
-
 (() => {
   "use strict";
-
-  /* ========================================================================
-     1. STATE & DOM REFERENCES
-     ======================================================================== */
 
   const MAX_CANVAS_DIM = 4096;
 
   const state = {
-    // Step 1
-    inputMode: "upload", // "upload" | "draw"
+
+    inputMode: "upload",
     uploadedImg: null,
     uploadedWidth: 0,
     uploadedHeight: 0,
     uploadedName: "",
 
-    // Live Drawing
     drawColor: "#000000",
     isEraser: false,
     brushSize: 14,
@@ -37,44 +19,39 @@
     drawSyncTimer: null,
     drawRafPending: false,
 
-    // Step 2
     origW: 0,
     origH: 0,
     targetW: 320,
     targetH: 320,
     aspectLocked: true,
     scalePercent: 100,
-    fitMode: "contain", // "contain" | "cover" | "stretch"
+    fitMode: "contain",
     preset: "custom",
 
-    // Step 3
     blockSize: 12,
     userAdjustedBlockSize: false,
     exactGrid: false,
-    colorMode: "rgb", // "rgb" | "grayscale" | "bw"
+    colorMode: "rgb",
     gridOverlay: false,
 
-    // Offscreen Buffers & Output Pixel Data
     resizedCanvas: document.createElement("canvas"),
     gridCanvas: document.createElement("canvas"),
     gridW: 0,
     gridH: 0,
-    gridPixels: null, // Uint8ClampedArray (gridW * gridH * 4)
+    gridPixels: null,
 
-    // Inspector & Preview UI
-    hoveredCell: null, // { x, y } | null
+    hoveredCell: null,
     previewFormat: "json",
     modalFormat: "json",
     isPreviewOpen: false,
   };
 
   const dom = {
-    // Cards for tactile feedback
+
     step1Card: document.getElementById("step1Card"),
     step2Card: document.getElementById("step2Card"),
     step3Card: document.getElementById("step3Card"),
 
-    // Step 1
     sourceStatusBadge: document.getElementById("sourceStatusBadge"),
     modeUploadBtn: document.getElementById("modeUploadBtn"),
     modeDrawBtn: document.getElementById("modeDrawBtn"),
@@ -94,7 +71,6 @@
     inputErrorBanner: document.getElementById("inputErrorBanner"),
     step1CtaBtn: document.getElementById("step1CtaBtn"),
 
-    // Live Draw
     drawCanvas: document.getElementById("drawCanvas"),
     swatchButtons: Array.from(document.querySelectorAll(".color-swatch")),
     eraserToggleBtn: document.getElementById("eraserToggleBtn"),
@@ -103,7 +79,6 @@
     brushSizeValue: document.getElementById("brushSizeValue"),
     clearDrawBtn: document.getElementById("clearDrawBtn"),
 
-    // Step 2
     dimensionsReadout: document.getElementById("dimensionsReadout"),
     resizePreviewStage: document.getElementById("resizePreviewStage"),
     resizePlaceholder: document.getElementById("resizePlaceholder"),
@@ -120,7 +95,6 @@
     scaleChips: Array.from(document.querySelectorAll("[data-scale]")),
     step2CtaBtn: document.getElementById("step2CtaBtn"),
 
-    // Step 3
     gridBadge: document.getElementById("gridBadge"),
     pixelStage: document.getElementById("pixelStage"),
     pixelPlaceholder: document.getElementById("pixelPlaceholder"),
@@ -142,7 +116,6 @@
     colorModeButtons: Array.from(document.querySelectorAll("[data-colormode]")),
     step3CtaBtn: document.getElementById("step3CtaBtn"),
 
-    // Export & Preview
     exportImgDims: document.getElementById("exportImgDims"),
     imageFormatSelect: document.getElementById("imageFormatSelect"),
     exportScaleSelect: document.getElementById("exportScaleSelect"),
@@ -159,7 +132,6 @@
     previewTabButtons: Array.from(document.querySelectorAll("[data-preview-fmt]")),
     openModalPreviewBtn: document.getElementById("openModalPreviewBtn"),
 
-    // Modal & Toasts
     dataModalBackdrop: document.getElementById("dataModalBackdrop"),
     dataModalSubtitle: document.getElementById("dataModalSubtitle"),
     closeDataModalBtn: document.getElementById("closeDataModalBtn"),
@@ -169,30 +141,23 @@
     toastContainer: document.getElementById("toastContainer"),
   };
 
-  /* ========================================================================
-     2. BUILT-IN SAMPLE ARTWORK GENERATOR (ZERO EXTERNAL ASSETS)
-     ======================================================================== */
-
   function loadSampleArtwork() {
     const sampleCanvas = document.createElement("canvas");
     sampleCanvas.width = 480;
     sampleCanvas.height = 360;
     const ctx = sampleCanvas.getContext("2d");
 
-    // Vibrant sky gradient
     const sky = ctx.createLinearGradient(0, 0, 0, 260);
     sky.addColorStop(0, "#156082");
     sky.addColorStop(1, "#59b5db");
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, 480, 360);
 
-    // Warm sun
     ctx.fillStyle = "#FFD500";
     ctx.beginPath();
     ctx.arc(370, 92, 46, 0, Math.PI * 2);
     ctx.fill();
 
-    // Distant purple mountain (nod to Pixel Up! palette)
     ctx.fillStyle = "#9B279B";
     ctx.beginPath();
     ctx.moveTo(0, 265);
@@ -201,7 +166,6 @@
     ctx.closePath();
     ctx.fill();
 
-    // Foreground orange mountain
     ctx.fillStyle = "#E97132";
     ctx.beginPath();
     ctx.moveTo(155, 275);
@@ -210,11 +174,9 @@
     ctx.closePath();
     ctx.fill();
 
-    // Crisp green rolling meadow
     ctx.fillStyle = "#4EA72E";
     ctx.fillRect(0, 255, 480, 105);
 
-    // Geometric pixel accent blocks
     const blocks = [
       { x: 46, y: 46, c: "#FFFFFF" },
       { x: 74, y: 46, c: "#FFD500" },
@@ -229,10 +191,6 @@
     loadImageFromSrc(dataUrl, "pixel-up-sample.png", false);
   }
 
-  /* ========================================================================
-     3. STEP 1: IMAGE INGESTION & LIVE DRAWING CANVAS
-     ======================================================================== */
-
   function clearInputError() {
     dom.inputErrorBanner.textContent = "";
     dom.inputErrorBanner.classList.add("hidden");
@@ -243,10 +201,6 @@
     dom.inputErrorBanner.classList.remove("hidden");
   }
 
-  /**
-   * Loads an image source (data URL or remote URL) safely onto an Image object.
-   * When useCors is true, crossOrigin="anonymous" prevents silent canvas tainting.
-   */
   function loadImageFromSrc(src, label, useCors) {
     clearInputError();
     const img = new Image();
@@ -255,11 +209,10 @@
     }
 
     img.onload = () => {
-      // Defensive sizing for SVGs lacking explicit width/height attributes
+
       const w = img.naturalWidth || img.width || 512;
       const h = img.naturalHeight || img.height || 512;
 
-      // Verify pixel readability in case a local/remote source tainted the buffer
       try {
         const probe = document.createElement("canvas");
         probe.width = 1;
@@ -379,7 +332,7 @@
           return;
         }
       }
-      // If clipboard only had text, check if it looks like an image URL
+
       for (const item of items) {
         if (item.types.includes("text/plain")) {
           const textBlob = await item.getType("text/plain");
@@ -403,7 +356,6 @@
     const items = e.clipboardData && e.clipboardData.items;
     if (!items) return;
 
-    // Prioritize image payloads anywhere on the page
     for (let i = 0; i < items.length; i++) {
       const item = items[i];
       if (item.type && item.type.startsWith("image/")) {
@@ -416,7 +368,6 @@
       }
     }
 
-    // If user isn't typing inside URL input and pasted an http(s) URL string
     const activeTag = document.activeElement && document.activeElement.tagName;
     if (activeTag !== "INPUT" && activeTag !== "TEXTAREA") {
       const text = e.clipboardData.getData("text/plain").trim();
@@ -428,8 +379,6 @@
       }
     }
   }
-
-  /* --- Live Freehand Drawing Canvas --- */
 
   function initDrawCanvas() {
     const ctx = dom.drawCanvas.getContext("2d");
@@ -462,7 +411,6 @@
     ctx.lineTo(toPt.x, toPt.y);
     ctx.stroke();
 
-    // Ensure single-click dots appear crisply
     if (fromPt.x === toPt.x && fromPt.y === toPt.y) {
       ctx.beginPath();
       ctx.arc(toPt.x, toPt.y, state.brushSize / 2, 0, Math.PI * 2);
@@ -555,14 +503,12 @@
       ? `Draw (${src.width}×${src.height})`
       : `${src.width}×${src.height}`;
 
-    // If custom mode, sync target dimensions to source * scalePercent
     if (state.preset === "custom") {
       state.targetW = clampDim(Math.round((src.width * state.scalePercent) / 100));
       state.targetH = clampDim(Math.round((src.height * state.scalePercent) / 100));
       syncDimensionInputs();
     }
 
-    // Choose a visually clear default block size on fresh input if user hasn't picked one
     if (isNewUpload && !state.userAdjustedBlockSize && !state.exactGrid) {
       const smartBlock = Math.max(4, Math.min(32, Math.round(Math.max(state.targetW, state.targetH) / 36)));
       state.blockSize = smartBlock;
@@ -572,10 +518,6 @@
 
     runPipeline();
   }
-
-  /* ========================================================================
-     4. STEP 2: RESIZING MATH, PRESETS & FIT MODES
-     ======================================================================== */
 
   function clampDim(val) {
     if (!Number.isFinite(val) || val < 1) return 1;
@@ -601,7 +543,7 @@
     }
     const gridW = state.gridW || state.targetW;
     const gridH = state.gridH || state.targetH;
-    // Show Original -> Target (and if pixel grid differs due to blockSize, clarify in Step 3 badge)
+
     dom.dimensionsReadout.textContent = `${state.origW}×${state.origH} → ${state.targetW}×${state.targetH}`;
     dom.dimensionsReadout.title = `Original: ${state.origW}×${state.origH} | Resized Target: ${state.targetW}×${state.targetH} | Pixel Grid: ${gridW}×${gridH}`;
   }
@@ -625,7 +567,6 @@
       state.scalePercent = Math.round((w / state.origW) * 100);
     }
 
-    // Lock 1:1 grid for tiny ML & Sprite presets so exported matrix matches exact preset WxH
     if (category === "grid" || category === "sprite") {
       setExactGridLock(true, true);
     } else {
@@ -726,7 +667,7 @@
     const rCtx = rCanvas.getContext("2d");
 
     rCtx.clearRect(0, 0, dstW, dstH);
-    // Keep white background on live drawings when letterboxing with Contain
+
     if (src.isDrawing && state.fitMode === "contain") {
       rCtx.fillStyle = "#FFFFFF";
       rCtx.fillRect(0, 0, dstW, dstH);
@@ -743,14 +684,13 @@
       const dh = srcH * scale;
       rCtx.drawImage(src.element, (dstW - dw) / 2, (dstH - dh) / 2, dw, dh);
     } else {
-      // "contain"
+
       const scale = Math.min(dstW / srcW, dstH / srcH);
       const dw = srcW * scale;
       const dh = srcH * scale;
       rCtx.drawImage(src.element, (dstW - dw) / 2, (dstH - dh) / 2, dw, dh);
     }
 
-    // Draw comfortable visual preview in Step 2 stage
     const maxPrev = 240;
     const ratio = Math.min(maxPrev / dstW, maxPrev / dstH);
     const prevW = Math.max(1, Math.round(dstW * ratio));
@@ -770,10 +710,6 @@
     const fitLabel = state.fitMode.charAt(0).toUpperCase() + state.fitMode.slice(1);
     dom.resizeFitChip.textContent = `${dstW}×${dstH} • ${fitLabel}`;
   }
-
-  /* ========================================================================
-     5. STEP 3: TRUE NEAREST-NEIGHBOR PIXELATION ENGINE
-     ======================================================================== */
 
   function renderEmptyOutputs() {
     state.gridW = 0;
@@ -808,10 +744,8 @@
       return;
     }
 
-    // Step 2: Produce resized/fitted target canvas
     renderResizedStage(src);
 
-    // Step 3: Draw onto low-res offscreen grid (gridW x gridH)
     const effectiveBlock = state.exactGrid ? 1 : Math.max(1, state.blockSize);
     const gridW = Math.max(1, Math.round(state.targetW / effectiveBlock));
     const gridH = Math.max(1, Math.round(state.targetH / effectiveBlock));
@@ -822,7 +756,6 @@
     const gCtx = gCanvas.getContext("2d", { willReadFrequently: true });
     gCtx.clearRect(0, 0, gridW, gridH);
 
-    // Keep strict nearest-neighbor for 1:1 / upscaling; allow area sampling when downscaling thin strokes
     gCtx.imageSmoothingEnabled = gridW < state.targetW || gridH < state.targetH;
     gCtx.imageSmoothingQuality = "medium";
     gCtx.drawImage(state.resizedCanvas, 0, 0, gridW, gridH);
@@ -830,7 +763,6 @@
     const imgData = gCtx.getImageData(0, 0, gridW, gridH);
     const data = imgData.data;
 
-    // Apply selected Color Mode quantization directly to the offscreen pixel grid
     if (state.colorMode === "grayscale") {
       for (let i = 0; i < data.length; i += 4) {
         const lum = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
@@ -854,12 +786,11 @@
     state.gridH = gridH;
     state.gridPixels = data;
 
-    // Scale up onto Step 3 Display Canvas with imageSmoothingEnabled = false
     const maxAxis = Math.max(gridW, gridH);
     let dispW;
     let dispH;
     if (maxAxis <= 108) {
-      // Exact integer CSS-pixel block sizing inside the 218px preview box
+
       const intScale = Math.max(1, Math.floor(216 / maxAxis));
       dispW = gridW * intScale;
       dispH = gridH * intScale;
@@ -884,13 +815,11 @@
     dom.pixelPlaceholder.classList.add("hidden");
     dom.pixelCanvasWrap.classList.remove("hidden");
 
-    // Update badges & metadata
     updateDimensionsReadout();
     dom.gridBadge.textContent = `Grid: ${gridW}×${gridH}`;
     updateExportMeta();
     setExportButtonsEnabled(true);
 
-    // Render grid overlay + hover highlight on next frame after layout settles
     requestAnimationFrame(drawPixelOverlay);
 
     if (state.isPreviewOpen) {
@@ -915,7 +844,6 @@
     const cellW = w / state.gridW;
     const cellH = h / state.gridH;
 
-    // Optional 1px Grid Overlay (skip when cells < 3px so high-res grids don't turn solid gray)
     if (state.gridOverlay && cellW >= 3 && cellH >= 3) {
       oCtx.strokeStyle = "rgba(15, 23, 42, 0.24)";
       oCtx.lineWidth = 1;
@@ -933,7 +861,6 @@
       oCtx.stroke();
     }
 
-    // Highlight currently hovered / tapped pixel block
     if (state.hoveredCell) {
       const { x, y } = state.hoveredCell;
       if (x >= 0 && x < state.gridW && y >= 0 && y < state.gridH) {
@@ -952,10 +879,6 @@
       }
     }
   }
-
-  /* ========================================================================
-     6. INTERACTIVE HOVER / TAP PIXEL INSPECTOR
-     ======================================================================== */
 
   function rgbToHex(r, g, b) {
     const toHex = (n) => n.toString(16).toUpperCase().padStart(2, "0");
@@ -1005,11 +928,9 @@
         : `RGB(${px.r}, ${px.g}, ${px.b})`;
     const swatchCss = px.a < 255 ? `rgba(${px.r}, ${px.g}, ${px.b}, ${px.a / 255})` : px.hex;
 
-    // Update persistent bar below canvas
     dom.barSwatch.style.backgroundColor = swatchCss;
     dom.barReadout.textContent = `(${px.x}, ${px.y})  •  ${rgbaStr}  •  ${px.hex}`;
 
-    // Update & smart-position floating tooltip inside Step 3 stage
     dom.tooltipSwatch.style.backgroundColor = swatchCss;
     dom.tooltipCoords.textContent = `(${px.x}, ${px.y})`;
     dom.tooltipRgb.textContent = rgbaStr;
@@ -1033,10 +954,6 @@
     dom.inspectorTooltip.style.left = `${Math.max(6, left)}px`;
     dom.inspectorTooltip.style.top = `${Math.max(6, top)}px`;
   }
-
-  /* ========================================================================
-     7. EXPORT ENGINE (PNG / JPEG / WEBP + JSON + CSV + CLIPBOARD + PREVIEW)
-     ======================================================================== */
 
   function setExportButtonsEnabled(enabled) {
     dom.downloadImageBtn.disabled = !enabled;
@@ -1105,7 +1022,7 @@
 
   function exportImageFile() {
     if (!state.gridW) return;
-    const fmt = dom.imageFormatSelect.value; // "png" | "jpeg" | "webp"
+    const fmt = dom.imageFormatSelect.value;
     const mimeMap = {
       png: "image/png",
       jpeg: "image/jpeg",
@@ -1149,10 +1066,6 @@
     }, "image/png");
   }
 
-  /**
-   * Builds the full JSON pixel matrix:
-   * { width, height, colorMode, pixels: [ [ { r, g, b, a, hex } ... ] ] }
-   */
   function buildJsonMatrixString(maxRows, maxCols) {
     const w = state.gridW;
     const h = state.gridH;
@@ -1195,11 +1108,6 @@
     return json;
   }
 
-  /**
-   * Builds the CSV pixel data:
-   *  - Grayscale / 1-Bit: clean 2D matrix of 0-255 values (ready for np.loadtxt)
-   *  - Full Color (RGB): x,y,r,g,b,hex rows (ready for Pandas read_csv)
-   */
   function buildCsvMatrixString(maxRows, maxCols) {
     const w = state.gridW;
     const h = state.gridH;
@@ -1214,7 +1122,7 @@
         const rowVals = [];
         for (let x = 0; x < colLimit; x++) {
           const idx = (y * w + x) * 4;
-          rowVals.push(data[idx]); // r === g === b in grayscale & 1-bit modes
+          rowVals.push(data[idx]);
         }
         lines.push(rowVals.join(",") + (colLimit < w ? ",..." : ""));
       }
@@ -1224,7 +1132,6 @@
       return lines.join("\n");
     }
 
-    // Full Color RGB CSV
     lines.push("x,y,r,g,b,hex");
     const totalPixels = w * h;
     const limit = typeof maxRows === "number" ? Math.min(totalPixels, maxRows) : totalPixels;
@@ -1271,10 +1178,9 @@
         return;
       }
     } catch (_err) {
-      // Fall through to execCommand fallback
+
     }
 
-    // Fallback for restricted file:// environments
     const ta = document.createElement("textarea");
     ta.value = text;
     ta.style.position = "fixed";
@@ -1330,10 +1236,6 @@
     }
   }
 
-  /* ========================================================================
-     8. UI HELPERS, TOASTS & EVENT BINDINGS
-     ======================================================================== */
-
   function pulseCard(cardEl) {
     cardEl.classList.remove("is-pulsing");
     void cardEl.offsetWidth;
@@ -1351,11 +1253,10 @@
   }
 
   function bindEvents() {
-    // Mode toggle (Upload/Link/Paste <-> Live Draw)
+
     dom.modeUploadBtn.addEventListener("click", () => setInputMode("upload"));
     dom.modeDrawBtn.addEventListener("click", () => setInputMode("draw"));
 
-    // File upload & Dropzone
     dom.dropzone.addEventListener("click", (e) => {
       if (e.target.closest("#clearSourceBtn") || e.target.closest("#loadSampleBtn")) return;
       if (!dom.dropzone.classList.contains("has-image")) {
@@ -1374,7 +1275,6 @@
       }
     });
 
-    // Drag and Drop
     ["dragenter", "dragover"].forEach((evt) => {
       dom.dropzone.addEventListener(evt, (e) => {
         e.preventDefault();
@@ -1398,7 +1298,6 @@
     dom.pasteBtn.addEventListener("click", handleClipboardButtonClick);
     document.addEventListener("paste", handleGlobalPaste);
 
-    // Step 1 bottom CTA
     dom.step1CtaBtn.addEventListener("click", () => {
       if (state.inputMode !== "upload") {
         setInputMode("upload");
@@ -1406,7 +1305,6 @@
       dom.fileInput.click();
     });
 
-    // Live Draw Canvas Pointer Events
     dom.drawCanvas.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       dom.drawCanvas.setPointerCapture(e.pointerId);
@@ -1432,7 +1330,6 @@
     dom.drawCanvas.addEventListener("pointerup", endStroke);
     dom.drawCanvas.addEventListener("pointercancel", endStroke);
 
-    // Swatches, Eraser, Brush Size, Clear Canvas
     dom.swatchButtons.forEach((btn) => {
       btn.addEventListener("click", () => {
         state.drawColor = btn.dataset.color;
@@ -1464,7 +1361,6 @@
     });
     dom.clearDrawBtn.addEventListener("click", clearDrawCanvas);
 
-    // Step 2 Controls
     dom.aspectLockToggle.addEventListener("change", (e) => {
       state.aspectLocked = e.target.checked;
       if (state.aspectLocked && state.origW > 0 && state.origH > 0) {
@@ -1510,7 +1406,6 @@
       showToast(`Resized to ${state.targetW}×${state.targetH}`);
     });
 
-    // Step 3 Controls
     dom.blockSizeSlider.addEventListener("input", (e) => {
       state.blockSize = Math.max(1, Number(e.target.value));
       state.userAdjustedBlockSize = true;
@@ -1546,7 +1441,6 @@
       showToast(`Generated ${state.gridW}×${state.gridH} pixel grid!`);
     });
 
-    // Pixel Inspector Hover + Tap
     dom.pixelCanvasWrap.addEventListener("pointermove", handlePixelInspect);
     dom.pixelCanvasWrap.addEventListener("pointerdown", handlePixelInspect);
     dom.pixelCanvasWrap.addEventListener("pointerleave", () => {
@@ -1555,7 +1449,6 @@
       drawPixelOverlay();
     });
 
-    // Export Controls
     dom.exportScaleSelect.addEventListener("change", updateExportMeta);
     dom.downloadImageBtn.addEventListener("click", exportImageFile);
     dom.copyImageBtn.addEventListener("click", copyImageToClipboard);
@@ -1564,7 +1457,6 @@
     dom.copyJsonBtn.addEventListener("click", () => copyPixelData("json"));
     dom.copyCsvBtn.addEventListener("click", () => copyPixelData("csv"));
 
-    // Preview Box Accordion & Tabs
     dom.toggleDataPreviewBtn.addEventListener("click", () => {
       state.isPreviewOpen = !state.isPreviewOpen;
       dom.toggleDataPreviewBtn.setAttribute("aria-expanded", String(state.isPreviewOpen));
@@ -1580,7 +1472,6 @@
       });
     });
 
-    // Modal Preview
     dom.openModalPreviewBtn.addEventListener("click", () => {
       dom.dataModalBackdrop.classList.remove("hidden");
       refreshModalPreview();
@@ -1609,7 +1500,6 @@
       copyPixelData(state.modalFormat);
     });
 
-    // Re-align overlay grid lines cleanly on viewport resize
     window.addEventListener("resize", () => {
       if (state.gridW && state.gridH) {
         drawPixelOverlay();
